@@ -363,7 +363,8 @@ export async function sleep(time: number) {
 }
 
 export async function _getDictDataByUrl(val: DictResource, type: DictType = DictType.word): Promise<Dict> {
-  // await sleep(2000);
+  if (!val.url) return getDefaultDict(val)
+
   let dictResourceUrl = ENV.RESOURCE_URL + `/dicts/${val.language}/word/${val.url}`
   if (type === DictType.article) {
     dictResourceUrl = ENV.RESOURCE_URL + `/dicts/${val.language}/article/${val.url}`

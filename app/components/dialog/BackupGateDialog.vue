@@ -27,16 +27,23 @@ async function onBackup() {
 
 <template>
   <Dialog v-model="model" title="数据备份">
-    <div class="flex flex-col gap-3 p-4 w-100">
+    <div class="backup-body flex flex-col gap-3 p-4">
       <div>
         进行下一步操作前，请先点击<span class="text-red font-bold"> 数据备份 </span
         >按钮备份当前数据，避免误操作导致数据无法恢复
       </div>
 
-      <div class="flex justify-end mt-4">
+      <div class="flex flex-wrap justify-end gap-2 mt-4">
         <BaseButton size="large" :loading="backupLoading" @click="onBackup">数据备份</BaseButton>
         <slot :disabled="!backupTriggered"></slot>
       </div>
     </div>
   </Dialog>
 </template>
+
+<style scoped>
+.backup-body {
+  box-sizing: border-box;
+  width: min(25rem, calc(100vw - 2rem));
+}
+</style>

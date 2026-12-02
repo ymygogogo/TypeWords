@@ -570,9 +570,9 @@ function disable360() {
 
 <template>
   <BasePage>
-    <div class="setting text-md card flex flex-col" style="height: calc(100vh - 3rem)">
+    <div class="setting text-md card flex flex-col">
       <div class="page-title text-align-center">{{ $t('setting') }}</div>
-      <div class="flex flex-1 overflow-hidden gap-4">
+      <div class="setting-body flex flex-1 overflow-hidden gap-4">
         <div class="left">
           <div class="tabs">
             <div class="tab" :class="tabIndex === 0 && 'active'" @click="tabIndex = 0">
@@ -848,6 +848,8 @@ function disable360() {
 }
 
 .setting {
+  height: calc(100vh - 3rem);
+
   .left {
     display: flex;
     flex-direction: column;
@@ -950,6 +952,43 @@ function disable360() {
 
     .line {
       border-bottom: 1px solid #c4c3c3;
+    }
+  }
+}
+@media (max-width: 768px) {
+  .setting {
+    height: auto;
+
+    .setting-body {
+      flex-direction: column;
+      overflow: visible;
+    }
+
+    .left {
+      align-items: stretch;
+
+      .tabs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.25rem 0.5rem;
+      }
+
+      .tab {
+        min-height: 44px;
+        padding: 0.35rem 0.45rem;
+        overflow-wrap: anywhere;
+      }
+    }
+
+    .col-line {
+      border-right: none;
+      border-bottom: 1px solid var(--color-line);
+    }
+
+    .content {
+      min-width: 0;
+      overflow: visible;
+      padding-right: 0;
     }
   }
 }
