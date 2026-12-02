@@ -622,16 +622,17 @@ export function splitIntoN(arr: any[], n: number) {
 export async function loadJsLib(key: string, url: string) {
   // @ts-ignore
   if (window[key]) return window[key]
+  const scriptURL = withAppBaseURL(url)
   return new Promise((resolve, reject) => {
     const script = document.createElement('script')
     // 判断是否是 .mjs 文件，如果是，则使用 type="module"
     if (url.includes('.mjs')) {
       script.type = 'module' // 需要加上 type="module"
-      script.src = url
+      script.src = scriptURL
       script.onload = async () => {
         try {
           // 使用动态 import 加载模块
-          const module = await import(url) // 动态导入 .mjs 模块
+          const module = await import(scriptURL) // 动态导入 .mjs 模块
           // @ts-ignore
           window[key] = module.default || module // 将模块挂到 window 对象
           // @ts-ignore
@@ -642,7 +643,7 @@ export async function loadJsLib(key: string, url: string) {
       }
     } else {
       // 如果是非 .mjs 文件，直接按原方式加载
-      script.src = url
+      script.src = scriptURL
       // @ts-ignore
       script.onload = () => resolve(window[key])
     }

@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { toSiteURL } from '@/core/utils/base-url'
+
 const route = useRoute()
 const runtimeConfig = useRuntimeConfig()
 const siteOrigin = String(runtimeConfig.public.origin || 'https://typewords.cc').replace(/\/$/, '')
 
-const canonicalURL = $computed(() => new URL(route.path, `${siteOrigin}/`).toString())
+const canonicalURL = $computed(() => toSiteURL(route.path, siteOrigin, runtimeConfig.app.baseURL))
 
 const nonIndexableRoutePrefixes = [
   '/fsrs',

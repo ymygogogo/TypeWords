@@ -1,23 +1,19 @@
 //@ts-ignore
 import VueVirtualScroller from 'vue-virtual-scroller'
-import { ENV } from '@/core/config/env.ts'
+import { ENV, Host } from '@/core/config/env.ts'
 import { withAppBaseURL } from '@/core/utils/base-url'
 
 export default defineNuxtPlugin(async nuxtApp => {
-  if (
-    !location.href.includes('localhost') &&
-    !location.href.includes('192.168') &&
-    !location.href.includes('172.16') &&
-    !location.href.includes('10.0')
-  ) {
+  const isOfficialHost = location.hostname === Host || location.hostname.endsWith(`.${Host}`)
+  if (isOfficialHost) {
     ;(function () {
       var t = document.createElement('script')
-      t.src = ENV.LIBS_URL + 't.js?t=' + Date.now()
+      t.src = withAppBaseURL(`${ENV.LIBS_URL}t.js?t=${Date.now()}`)
       document.head.appendChild(t)
     })()
   }
 
-  if ('serviceWorker' in navigator) {
+  if (isOfficialHost && 'serviceWorker' in navigator) {
     window.addEventListener('load', () => {
       navigator.serviceWorker
         .register(withAppBaseURL('/service-worker.js'))

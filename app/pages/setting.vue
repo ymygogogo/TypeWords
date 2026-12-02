@@ -5,6 +5,7 @@ import { getShortcutKey, useEventListener } from '@/core/hooks/event'
 import { checkAndUpgradeSaveDict, checkAndUpgradeSaveSetting, cloneDeep, isEmpty, loadJsLib } from '@/core/utils'
 import { BaseButton, BaseInput, BasePage, Form, FormItem, type FormType, PopConfirm, Toast, UploadButton } from '@/base'
 import { useBaseStore } from '@/core/stores/base'
+import { withAppBaseURL } from '@/core/utils/base-url'
 import {
   APP_NAME,
   APP_VERSION,
@@ -433,7 +434,7 @@ async function onSbFirstSyncChoice(action: 'push_local' | 'pull_remote') {
 
 function transferOk() {
   setTimeout(() => {
-    window.location.href = '/words'
+    window.location.href = withAppBaseURL('/words')
   }, 1500)
 }
 
@@ -549,7 +550,7 @@ function removeSbConfig() {
       sbStatus = { status: 'idle', statusMessage: undefined }
       Toast.success(t('clear_success'))
       setTimeout(() => {
-        location.href = '/words'
+        location.href = withAppBaseURL('/words')
       }, 1000)
     }
   })
