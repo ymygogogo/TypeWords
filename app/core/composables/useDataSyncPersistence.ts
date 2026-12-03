@@ -31,7 +31,7 @@ import { type BaseState, getDefaultBaseState, getDefaultSettingState, useBaseSto
 import type { BackupData, SaveData, Snapshot } from '../types/types.ts'
 import { SyncDataType, CompareResult, DictType } from '../types/enum'
 import { Supabase } from '../utils/supabase'
-import { del, get, set } from 'idb-keyval'
+import { del, get, set, setMany } from 'idb-keyval'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { Toast } from '@/base'
 
@@ -499,13 +499,21 @@ export function useDataSyncPersistence() {
     } else {
       syncResult = false
     }
-    await persistLocalState(SyncDataType.dict, data.dict.val, updated_at)
-    await persistLocalState(SyncDataType.setting, data.setting.val, updated_at)
-    //@ts-ignore
-    await persistLocalState(SyncDataType.practice_word, data?.[PRACTICE_WORD_CACHE.key]?.val ?? null, updated_at)
-    //@ts-ignore
-    await persistLocalState(SyncDataType.practice_article, data?.[PRACTICE_ARTICLE_CACHE.key]?.val ?? null, updated_at)
+    await restoreLocalData(data, updated_at)
     return syncResult
+  }
+
+  async function restoreLocalData(data: BackupData['val'], updated_at = new Date().toISOString()) {
+    const entries = [
+      [SAVE_DICT_KEY, data.dict.val],
+      [SAVE_SETTING_KEY, data.setting.val],
+      [PRACTICE_WORD_CACHE, data[PRACTICE_WORD_CACHE.key]?.val ?? null],
+      [PRACTICE_ARTICLE_CACHE, data[PRACTICE_ARTICLE_CACHE.key]?.val ?? null],
+    ] as const
+    await setMany(entries.map(([config, val]) => [
+      config.key,
+      JSON.stringify({ val, version: config.version, updated_at }),
+    ]))
   }
 
   async function pullAllRemoteToLocal(client?: SupabaseClient | null): Promise<boolean> {
@@ -606,6 +614,7 @@ export function useDataSyncPersistence() {
     getRemoteMeta,
     saveDictState,
     forcePushLocalDataToRemote,
+    restoreLocalData,
     pullAllRemoteToLocal,
     getLocalCompactDataByType,
     syncData,

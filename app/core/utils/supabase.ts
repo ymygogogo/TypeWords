@@ -55,6 +55,7 @@ export class Supabase {
 
   /** 是否允许执行同步：仅当 config 存在、url/key 有值且 status === 'success' 时返回 true */
   static check(): boolean {
+    if (typeof window !== 'undefined' && (window as any).__NUXT__?.config?.public?.accountSync) return false
     const c = getConfig()
     if (!c?.url || !c?.key) return false
     if (c.status !== 'success') return false

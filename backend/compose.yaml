@@ -1,0 +1,19 @@
+services:
+  typewords-api:
+    build: .
+    restart: unless-stopped
+    environment:
+      TW_ORIGIN: ${TW_ORIGIN:?Set the TypeWords HTTPS origin}
+      TW_WECHAT_APP_ID: ${TW_WECHAT_APP_ID:-}
+      TW_WECHAT_APP_SECRET: ${TW_WECHAT_APP_SECRET:-}
+    volumes:
+      - typewords-data:/data
+    networks:
+      - homelab
+
+volumes:
+  typewords-data:
+
+networks:
+  homelab:
+    external: true

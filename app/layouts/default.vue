@@ -6,10 +6,11 @@ import useTheme from '@/core/hooks/theme.ts'
 import { useRuntimeStore } from '@/core/stores/runtime.ts'
 import { useSettingStore } from '@/core/stores/setting.ts'
 import { ShortcutKey } from '@/core/types/enum.ts'
-import { onMounted, watch } from 'vue'
+import { onMounted, provide, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import 'vue-virtual-scroller/dist/vue-virtual-scroller.css'
 import { useInit } from '@/core/composables/useInit.ts'
+import { accountSyncKey, useAccountSync } from '@/core/composables/useAccountSync'
 import { useI18n } from 'vue-i18n'
 import { Supabase } from '@/core/utils/supabase.ts'
 import MiniProgram from '@/components/MiniProgram.vue'
@@ -21,6 +22,7 @@ const runtimeStore = useRuntimeStore()
 const settingStore = useSettingStore()
 let expand = $ref(false)
 const init = useInit()
+provide(accountSyncKey, useAccountSync())
 
 function toggleExpand(n: boolean) {
   expand = n

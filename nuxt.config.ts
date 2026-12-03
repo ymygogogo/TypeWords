@@ -130,6 +130,7 @@ export default defineNuxtConfig({
   // 运行时配置
   runtimeConfig: {
     public: {
+      accountSync: process.env.NUXT_PUBLIC_ACCOUNT_SYNC === 'true',
       apiBase: process.env.API_BASE || 'http://localhost/',
       origin: process.env.ORIGIN || 'https://typewords.cc',
       host: process.env.HOST || 'typewords.cc',

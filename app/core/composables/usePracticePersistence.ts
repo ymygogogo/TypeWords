@@ -134,6 +134,10 @@ function restorePracticeWordCache(data: PracticeWordCacheStored | null): Practic
   }
 }
 
+function notifyPracticeSaved() {
+  if (import.meta.client) window.dispatchEvent(new Event('typewords:practice-saved'))
+}
+
 export function usePracticeWordPersistence() {
   const dataSync = useDataSyncPersistence()
 
@@ -158,10 +162,12 @@ export function usePracticeWordPersistence() {
   async function save(data: PracticeWordCache | null) {
     const compactData = serializePracticeWordCache(data)
     await dataSync.saveLocalAndSync(SyncDataType.practice_word, compactData)
+    notifyPracticeSaved()
   }
 
   async function clear() {
     await dataSync.saveLocalAndSync(SyncDataType.practice_word, null, { pullWhenRemoteNewer: false })
+    notifyPracticeSaved()
   }
 
   return { load, save, clear, fetch, getLocalDataCompact }
@@ -190,10 +196,12 @@ export function usePracticeArticlePersistence() {
 
   async function save(data: PracticeArticleCache | null): Promise<void> {
     await dataSync.saveLocalAndSync(SyncDataType.practice_article, data ?? null)
+    notifyPracticeSaved()
   }
 
   async function clear() {
     await dataSync.saveLocalAndSync(SyncDataType.practice_article, null, { pullWhenRemoteNewer: false })
+    notifyPracticeSaved()
   }
 
   return { load, save, clear, fetch, getLocalDataCompact }

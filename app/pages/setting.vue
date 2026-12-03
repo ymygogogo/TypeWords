@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineAsyncComponent, nextTick, ref, watch } from 'vue'
+import { defineAsyncComponent, inject, nextTick, ref, watch } from 'vue'
 import { useSettingStore } from '@/core/stores/setting'
 import { getShortcutKey, useEventListener } from '@/core/hooks/event'
 import { checkAndUpgradeSaveDict, checkAndUpgradeSaveSetting, cloneDeep, isEmpty, loadJsLib } from '@/core/utils'
@@ -31,6 +31,8 @@ import { useDataSyncPersistence } from '@/core/composables/useDataSyncPersistenc
 import SettingItem from '@/components/setting/SettingItem.vue'
 import { Supabase } from '@/core/utils/supabase.ts'
 import BackupGateDialog from '@/components/dialog/BackupGateDialog.vue'
+import AccountSetting from '@/components/setting/AccountSetting.vue'
+import { accountSyncKey } from '@/core/composables/useAccountSync'
 
 import { createClient } from '@supabase/supabase-js'
 import { useRoute } from 'vue-router'
@@ -68,6 +70,10 @@ const store = useBaseStore()
 const dataSyncPersistence = useDataSyncPersistence()
 
 const config = useRuntimeConfig()
+const accountSyncEnabled = config.public.accountSync
+const accountSync = inject(accountSyncKey)
+const { locale } = useI18n()
+const accountLabel = computed(() => /^(zh|tw)/i.test(locale.value) ? '账号同步' : 'Account sync')
 const gitLastCommitHash = ref(config?.public?.latestCommitHash)
 const gitLastCommitTime = ref(config?.public?.latestCommitTime)
 
@@ -241,6 +247,9 @@ async function importJson(str: string) {
       }
     }
     //需在调同步方法前面，同步方法可能报错
+    if (accountSync && !(await accountSync.preserveCloudBeforeLocalChange(false))) {
+      return Toast.warning(t('retry'))
+    }
     let hasRemote = Supabase.check()
     runtimeStore.globalLoading = true
     const pushOk = await dataSyncPersistence.forcePushLocalDataToRemote(data)
@@ -256,6 +265,7 @@ async function importJson(str: string) {
     data.dict.val.load = true
     store.setState(data.dict.val)
     showBackupGate = false
+    if (accountSyncEnabled) void accountSync?.sync()
   } catch (err) {
     return Toast.error(t('import_failed'))
   } finally {
@@ -439,7 +449,11 @@ function transferOk() {
 }
 
 async function clearAllData() {
+  if (accountSync && !(await accountSync.preserveCloudBeforeLocalChange(true))) {
+    return Toast.warning(t('retry'))
+  }
   await dataSyncPersistence.clear()
+  if (accountSyncEnabled) void accountSync?.sync()
   Supabase.removeConfig()
   sbForm.url = ''
   sbForm.key = ''
@@ -575,6 +589,10 @@ function disable360() {
       <div class="setting-body flex flex-1 overflow-hidden gap-4">
         <div class="left">
           <div class="tabs">
+            <button v-if="accountSyncEnabled" type="button" class="tab" :class="tabIndex === 10 && 'active'" @click="tabIndex = 10">
+              <IconFluentCloudSync20Regular />
+              <span>{{ accountLabel }}</span>
+            </button>
             <div class="tab" :class="tabIndex === 0 && 'active'" @click="tabIndex = 0">
               <IconFluentSettings20Regular />
               <span>{{ $t('general_settings') }}</span>
@@ -600,7 +618,7 @@ function disable360() {
               <span>{{ $t('data_management') }}</span>
             </div>
 
-            <div class="tab" :class="tabIndex === 6 && 'active'" @click="tabIndex = 6">
+            <div v-if="!accountSyncEnabled" class="tab" :class="tabIndex === 6 && 'active'" @click="tabIndex = 6">
               <IconFluentCloudSync20Regular />
               <span>{{ $t('data_sync') }}</span>
               <div class="red-point" v-if="runtimeStore.isError"></div>
@@ -622,6 +640,7 @@ function disable360() {
         </div>
         <div class="col-line"></div>
         <div class="flex-1 overflow-y-auto overflow-x-hidden pr-4 content">
+          <AccountSetting v-if="accountSyncEnabled && tabIndex === 10" />
           <CommonSetting v-if="tabIndex === 0" />
           <FsrsSetting v-if="tabIndex === 1" />
           <WordSetting v-if="tabIndex === 2" />
@@ -667,7 +686,7 @@ function disable360() {
             </div>
           </div>
 
-          <div v-if="tabIndex === 6">
+          <div v-if="!accountSyncEnabled && tabIndex === 6">
             <p class="text-red font-bold">过时功能：由于经常同步失败，不再推荐继续使用，请等待官方同步功能</p>
             <!--          Supabase 设置  -->
             <SettingItem :title="$t('supabase_config')" :desc="$t('supabase_config_desc')">
@@ -864,6 +883,11 @@ function disable360() {
 
       .tab {
         @apply cursor-pointer flex items-center relative;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        text-align: start;
         border-radius: 0.5rem;
         @apply w-auto p-1 lg:w-40 lg:p-2;
         gap: 0.6rem;
@@ -875,6 +899,10 @@ function disable360() {
 
         &:hover {
           background: var(--color-fourth);
+        }
+        &:focus-visible {
+          outline: 2px solid currentColor;
+          outline-offset: 2px;
         }
 
         &.active {
