@@ -37,6 +37,7 @@ export function useAccountSync() {
   const { getExportedData } = useExport()
   const user = ref<User | null>(null)
   const wechatEnabled = ref(false)
+  const passwordLogin = ref<boolean | null>(null)
   const busy = ref(false)
   const status = ref<'idle' | 'offline' | 'ready' | 'waiting' | 'syncing' | 'synced'>('idle')
   const error = ref('')
@@ -205,18 +206,21 @@ export function useAccountSync() {
 
   async function refreshSession() {
     try {
-      const session = await accountApi<{ user: User | null; wechatEnabled: boolean }>('/session')
+      const session = await accountApi<{ user: User | null; wechatEnabled: boolean; passwordLogin: boolean }>('/session')
       wechatEnabled.value = session.wechatEnabled
+      passwordLogin.value = Boolean(session.passwordLogin)
       await attach(session.user)
     } catch (reason) {
       error.value = message(reason)
     }
   }
 
-  async function signIn(action: string, name: string, code: string) {
+  async function signIn(action: string, name: string, code: string, password: string) {
     error.value = ''
     try {
-      const result = await authenticatePasskey(action, name, code)
+      const result = passwordLogin.value
+        ? await accountApi<{ user: User; recoveryCode?: string }>('/auth/password', { action, name, code, password })
+        : await authenticatePasskey(action, name, code)
       recovery.value = result.recoveryCode ?? ''
       await attach(result.user)
     } catch (reason) {
@@ -264,7 +268,7 @@ export function useAccountSync() {
   }
 
   return {
-    enabled, user, wechatEnabled, busy, status, error, choice, recovery, sync, signIn, signOut, preserveCloudBeforeLocalChange,
+    enabled, user, wechatEnabled, passwordLogin, busy, status, error, choice, recovery, sync, signIn, signOut, preserveCloudBeforeLocalChange,
     previousLocal: () => get<{ at: number; data: BackupData }>(CONFLICT),
     deviceCode: () => accountApi<{ code: string }>('/auth/device', {}),
     wechatCode: () => accountApi<{ code: string }>('/auth/wechat/link-code', {}),

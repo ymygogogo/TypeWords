@@ -1,4 +1,5 @@
 mod auth;
+mod password;
 mod sync;
 mod wechat;
 
@@ -33,7 +34,8 @@ const MAX_SNAPSHOT: usize = 8 * 1024 * 1024;
 struct App {
     db: SqlitePool,
     origin: Url,
-    webauthn: Webauthn,
+    webauthn: Option<Webauthn>,
+    passwords: Option<password::Passwords>,
     ceremonies: Pending<auth::Ceremony>,
     wechat_flows: Pending<wechat::Flow>,
     wechat: Option<wechat::Config>,
@@ -147,6 +149,10 @@ fn router(app: Shared) -> Router {
     let routes = Router::new()
         .route("/healthz", get(health))
         .route("/session", get(auth::viewer))
+        .route(
+            "/auth/password",
+            post(password::authenticate).layer(DefaultBodyLimit::max(4096)),
+        )
         .route("/auth/start", post(auth::start))
         .route("/auth/finish", post(auth::finish))
         .route("/auth/logout", post(auth::logout))
@@ -206,9 +212,6 @@ async fn main() -> anyhow::Result<()> {
     }
 
     let origin = Url::parse(&env::var("TW_ORIGIN")?)?;
-    let host = origin
-        .domain()
-        .ok_or_else(|| anyhow::anyhow!("TW_ORIGIN requires a DNS hostname"))?;
     anyhow::ensure!(
         origin.path() == "/"
             && origin.username().is_empty()
@@ -218,19 +221,36 @@ async fn main() -> anyhow::Result<()> {
         "TW_ORIGIN must be an origin"
     );
     anyhow::ensure!(
-        origin.scheme() == "https" || (origin.scheme() == "http" && host == "localhost"),
+        origin.host().is_some()
+            && (origin.scheme() == "https"
+                || (origin.scheme() == "http" && origin.domain() == Some("localhost"))),
         "TW_ORIGIN requires HTTPS outside localhost"
     );
-    let webauthn = WebauthnBuilder::new(host, &origin)?
-        .rp_name("TypeWords")
-        .build()?;
+    let password_login =
+        origin.domain().is_none() || env::var("TW_PASSWORD_LOGIN").as_deref() == Ok("true");
+    let webauthn = if password_login {
+        None
+    } else {
+        Some(
+            WebauthnBuilder::new(origin.domain().expect("domain origin"), &origin)?
+                .rp_name("TypeWords")
+                .build()?,
+        )
+    };
+    let passwords = password_login.then(password::Passwords::new).transpose()?;
+    let wechat = wechat::Config::load()?;
+    anyhow::ensure!(
+        origin.domain().is_some() || wechat.is_none(),
+        "WeChat requires a DNS hostname"
+    );
     let app = Arc::new(App {
         db,
         origin,
         webauthn,
+        passwords,
         ceremonies: Pending::new(),
         wechat_flows: Pending::new(),
-        wechat: wechat::Config::load()?,
+        wechat,
         http: reqwest::Client::builder()
             .timeout(Duration::from_secs(10))
             .build()?,

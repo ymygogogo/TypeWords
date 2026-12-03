@@ -5,7 +5,7 @@ import { useRoute } from 'vue-router'
 import { accountSyncKey } from '@/core/composables/useAccountSync'
 
 const account = inject(accountSyncKey)!
-const { user, busy, status, error, choice, recovery, wechatEnabled } = account
+const { user, busy, status, error, choice, recovery, wechatEnabled, passwordLogin } = account
 const { locale } = useI18n()
 const route = useRoute()
 const zh = computed(() => /^(zh|tw)/i.test(locale.value))
@@ -15,20 +15,23 @@ type Action = 'login' | 'invite' | 'device' | 'recovery'
 const action = ref<Action>('login')
 const name = ref('')
 const code = ref('')
+const password = ref('')
 const working = ref(false)
 const generated = ref('')
 const generatedKind = ref<'device' | 'wechat'>('device')
 const wechatLink = ref('')
 const wechatBrowser = /MicroMessenger/i.test(navigator.userAgent)
 const labels = computed(() => ({
-  login: tr('通行密钥登录', 'Sign in with a passkey'),
+  login: passwordLogin.value ? tr('账号密码登录', 'Sign in with a password') : tr('通行密钥登录', 'Sign in with a passkey'),
   invite: tr('使用邀请码', 'Register with an invite'),
   device: tr('绑定新设备', 'Add this device'),
   recovery: tr('使用恢复码', 'Use a recovery code'),
 }))
 const actionable = computed(() => ({
   invalid_account_name: tr('账号名需为 3–32 个英文字母、数字、下划线或连字符。', 'Use 3–32 letters, digits, underscores or hyphens.'),
-  invalid_credentials: tr('账号、通行密钥或验证码无效。', 'The account, passkey, or code is invalid.'),
+  invalid_credentials: tr('账号、登录凭据或验证码无效。', 'Check your account, credentials, or code.'),
+  invalid_password_length: tr('请使用 12–128 个字符的密码。', 'Use a password between 12 and 128 characters.'),
+  try_again_later: tr('尝试次数过多，请稍后再试。', 'Too many attempts. Try again in a few minutes.'),
   already_exists: tr('账号名已被使用，或该通行密钥已经绑定。', 'The account name or passkey is already in use.'),
   challenge_expired: tr('本次验证已失效，请重试。', 'This verification expired. Try again.'),
   passkey_cancelled: tr('验证已取消，或设备上没有对应通行密钥。', 'Verification was cancelled or this device has no matching passkey.'),
@@ -67,7 +70,9 @@ async function run(operation: () => Promise<unknown>) {
 
 function submit() {
   void run(async () => {
-    await account.signIn(action.value, name.value, code.value)
+    const entered = password.value
+    password.value = ''
+    await account.signIn(action.value, name.value, code.value, entered)
     if (user.value) code.value = ''
   })
 }
@@ -107,10 +112,12 @@ async function logout() {
       {{ tr('微信授权失败，或这个微信尚未绑定 TypeWords 账号。', 'WeChat authorization failed or is not linked to an account.') }}
     </p>
 
-    <form v-if="!user" class="account-fields" @submit.prevent="submit">
+    <form v-if="!user && passwordLogin !== null" class="account-fields" @submit.prevent="submit">
       <label for="tw-account-action">{{ tr('登录方式', 'Account access') }}</label>
       <select id="tw-account-action" v-model="action">
-        <option v-for="(label, key) in labels" :key="key" :value="key">{{ label }}</option>
+        <template v-for="(label, key) in labels" :key="key">
+          <option v-if="key !== 'device' || !passwordLogin" :value="key">{{ label }}</option>
+        </template>
       </select>
       <template v-if="action === 'login' || action === 'invite'">
         <label for="tw-account-name">{{ tr('账号名', 'Account name') }}</label>
@@ -119,6 +126,10 @@ async function logout() {
       <template v-if="action !== 'login'">
         <label for="tw-account-code">{{ tr('验证码', 'Code') }}</label>
         <input id="tw-account-code" v-model.trim="code" required autocomplete="off" autocapitalize="off" spellcheck="false" />
+      </template>
+      <template v-if="passwordLogin">
+        <label for="tw-account-password">{{ action === 'login' ? tr('密码', 'Password') : tr('设置密码（12–128 个字符）', 'Choose a password (12–128 characters)') }}</label>
+        <input id="tw-account-password" v-model="password" type="password" required :autocomplete="action === 'login' ? 'current-password' : 'new-password'" />
       </template>
       <div><button type="submit" :disabled="working">{{ labels[action] }}</button></div>
     </form>
@@ -148,7 +159,7 @@ async function logout() {
       </div>
       <div class="account-actions">
         <button v-if="!choice" type="button" :disabled="busy || working" @click="run(() => account.sync())">{{ tr('立即同步', 'Sync now') }}</button>
-        <button type="button" :disabled="working" @click="generate('device')">{{ tr('生成设备绑定码', 'Create device code') }}</button>
+        <button v-if="!passwordLogin" type="button" :disabled="working" @click="generate('device')">{{ tr('生成设备绑定码', 'Create device code') }}</button>
         <button v-if="wechatEnabled" type="button" :disabled="working" @click="generate('wechat')">{{ tr('生成微信绑定码', 'Create WeChat link code') }}</button>
         <button v-if="showPrevious" type="button" :disabled="working" @click="downloadPrevious">{{ tr('下载覆盖前的本机快照', 'Download previous local snapshot') }}</button>
         <button type="button" :disabled="busy || working" @click="logout">{{ tr('退出登录', 'Sign out') }}</button>

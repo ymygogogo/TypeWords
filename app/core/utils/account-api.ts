@@ -16,6 +16,7 @@ export async function accountApi<T>(path: string, body?: unknown, method = body 
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   if (response.status === 204) return undefined as T
+  if (response.status === 429) throw new AccountError(429, 'try_again_later')
   const data = await response.json()
   if (!response.ok && !(response.status === 409 && path === '/snapshot')) {
     throw new AccountError(response.status, data.error ?? 'request_failed')

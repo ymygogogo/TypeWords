@@ -12,9 +12,9 @@ use sqlx::{FromRow, SqlitePool};
 use uuid::Uuid;
 use webauthn_rs::prelude::*;
 
-const SESSION: &str = "tw_session";
-const SESSION_AGE: i64 = 30 * 86400;
-const RECOVERY_AGE: i64 = 20 * 365 * 86400;
+pub(crate) const SESSION: &str = "tw_session";
+pub(crate) const SESSION_AGE: i64 = 30 * 86400;
+pub(crate) const RECOVERY_AGE: i64 = 20 * 365 * 86400;
 
 #[derive(Clone, FromRow, Serialize)]
 pub struct User {
@@ -124,7 +124,7 @@ pub async fn new_session(app: &crate::App, user: &User) -> Result<String> {
 
 pub async fn viewer(State(app): State<Shared>, headers: HeaderMap) -> Result<Json<Value>> {
     Ok(Json(
-        json!({ "user": user(&app, &headers).await?, "wechatEnabled": app.wechat.is_some() }),
+        json!({ "user": user(&app, &headers).await?, "wechatEnabled": app.wechat.is_some(), "passwordLogin": app.passwords.is_some() }),
     ))
 }
 
@@ -143,13 +143,14 @@ pub async fn logout(State(app): State<Shared>, headers: HeaderMap) -> Result<Res
 }
 
 pub async fn device(State(app): State<Shared>, headers: HeaderMap) -> Result<Json<Value>> {
+    passkeys(&app)?;
     let user = require_user(&app, &headers).await?;
     Ok(Json(
         json!({ "code": issue_code(&app.db, "device", Some(&user.id), 600).await? }),
     ))
 }
 
-fn name(value: Option<String>) -> Result<String> {
+pub(crate) fn name(value: Option<String>) -> Result<String> {
     let name = value.unwrap_or_default().trim().to_ascii_lowercase();
     if !(3..=32).contains(&name.len())
         || !name
@@ -159,6 +160,12 @@ fn name(value: Option<String>) -> Result<String> {
         return Err(Error(StatusCode::BAD_REQUEST, "invalid_account_name"));
     }
     Ok(name)
+}
+
+fn passkeys(app: &crate::App) -> Result<&Webauthn> {
+    app.webauthn
+        .as_ref()
+        .ok_or(Error(StatusCode::NOT_FOUND, "passkey_unavailable"))
 }
 
 async fn credentials(db: &SqlitePool, user: &User) -> Result<Vec<Passkey>> {
@@ -174,6 +181,7 @@ async fn credentials(db: &SqlitePool, user: &User) -> Result<Vec<Passkey>> {
 }
 
 pub async fn start(State(app): State<Shared>, Json(request): Json<Start>) -> Result<Json<Value>> {
+    let webauthn = passkeys(&app)?;
     let unavailable = || Error(StatusCode::BAD_REQUEST, "invalid_auth_request");
     let rejected = || Error(StatusCode::UNAUTHORIZED, "invalid_credentials");
     let (options, ceremony) = if request.action == "login" {
@@ -183,8 +191,7 @@ pub async fn start(State(app): State<Shared>, Json(request): Json<Start>) -> Res
             .await?
             .ok_or_else(rejected)?;
         let passkeys = credentials(&app.db, &user).await?;
-        let (options, state) = app
-            .webauthn
+        let (options, state) = webauthn
             .start_passkey_authentication(&passkeys)
             .map_err(|_| rejected())?;
         (
@@ -223,8 +230,7 @@ pub async fn start(State(app): State<Shared>, Json(request): Json<Start>) -> Res
             .iter()
             .map(|key| key.cred_id().clone())
             .collect();
-        let (options, state) = app
-            .webauthn
+        let (options, state) = webauthn
             .start_passkey_registration(
                 Uuid::parse_str(&user.id)
                     .map_err(|_| Error(StatusCode::INTERNAL_SERVER_ERROR, "storage_error"))?,
@@ -249,6 +255,7 @@ pub async fn start(State(app): State<Shared>, Json(request): Json<Start>) -> Res
 }
 
 pub async fn finish(State(app): State<Shared>, Json(request): Json<Finish>) -> Result<Response> {
+    let webauthn = passkeys(&app)?;
     let rejected = || Error(StatusCode::UNAUTHORIZED, "invalid_credentials");
     let mut recovery_code = None;
     let user = match app.ceremonies.take(&request.challenge)? {
@@ -260,8 +267,7 @@ pub async fn finish(State(app): State<Shared>, Json(request): Json<Finish>) -> R
         } => {
             let credential: RegisterPublicKeyCredential =
                 serde_json::from_value(request.credential).map_err(|_| rejected())?;
-            let key = app
-                .webauthn
+            let key = webauthn
                 .finish_passkey_registration(&credential, &state)
                 .map_err(|_| rejected())?;
             let mut tx = app.db.begin().await?;
@@ -309,8 +315,7 @@ pub async fn finish(State(app): State<Shared>, Json(request): Json<Finish>) -> R
         Ceremony::Login { user, state } => {
             let credential: PublicKeyCredential =
                 serde_json::from_value(request.credential).map_err(|_| rejected())?;
-            let result = app
-                .webauthn
+            let result = webauthn
                 .finish_passkey_authentication(&credential, &state)
                 .map_err(|_| rejected())?;
             let id = URL_SAFE_NO_PAD.encode(result.cred_id().as_ref());
