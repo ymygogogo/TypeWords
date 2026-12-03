@@ -651,7 +651,7 @@ function disable360() {
             <!--            导出数据-->
             <SettingItem
               :title="$t('export_data_title')"
-              :desc="$t('data_saved_locally') + $t('export_data_desc_suffix', { appName: APP_NAME })"
+              :desc="accountSyncEnabled ? undefined : $t('data_saved_locally') + $t('export_data_desc_suffix', { appName: APP_NAME })"
             >
               <BaseButton size="large" :loading="exportLoading" @click="exportData()">{{
                 $t('export_data_backup')
