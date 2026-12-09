@@ -30,7 +30,7 @@ const labels = computed(() => ({
 const actionable = computed(() => ({
   invalid_account_name: tr('账号名需为 3–32 个英文字母、数字、下划线或连字符。', 'Use 3–32 letters, digits, underscores or hyphens.'),
   invalid_credentials: tr('账号、登录凭据或验证码无效。', 'Check your account, credentials, or code.'),
-  invalid_password_length: tr('请使用 12–128 个字符的密码。', 'Use a password between 12 and 128 characters.'),
+  invalid_password_length: tr('请使用 8–128 个字符的密码。', 'Use a password between 8 and 128 characters.'),
   try_again_later: tr('尝试次数过多，请稍后再试。', 'Too many attempts. Try again in a few minutes.'),
   already_exists: tr('账号名已被使用，或该通行密钥已经绑定。', 'The account name or passkey is already in use.'),
   challenge_expired: tr('本次验证已失效，请重试。', 'This verification expired. Try again.'),
@@ -128,7 +128,7 @@ async function logout() {
         <input id="tw-account-code" v-model.trim="code" required autocomplete="off" autocapitalize="off" spellcheck="false" />
       </template>
       <template v-if="passwordLogin">
-        <label for="tw-account-password">{{ action === 'login' ? tr('密码', 'Password') : tr('设置密码（12–128 个字符）', 'Choose a password (12–128 characters)') }}</label>
+        <label for="tw-account-password">{{ action === 'login' ? tr('密码', 'Password') : tr('设置密码（8–128 个字符）', 'Choose a password (8–128 characters)') }}</label>
         <input id="tw-account-password" v-model="password" type="password" required :autocomplete="action === 'login' ? 'current-password' : 'new-password'" />
       </template>
       <div><button type="submit" :disabled="working">{{ labels[action] }}</button></div>

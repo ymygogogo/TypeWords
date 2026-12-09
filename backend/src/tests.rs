@@ -34,8 +34,16 @@ async fn password_registration_login_and_recovery_on_ip() {
             .header(header::ORIGIN, "https://192.0.2.1:20443")
             .json(&body)
     };
-    let password = "old-only-for-testing";
+    let password = "test8pwd";
     let signup = json!({"action": "invite", "name": "demo", "code": invite, "password": password});
+    let mut short_signup = signup.clone();
+    short_signup["password"] = json!("testpwd");
+    let rejected = request(short_signup).send().await.unwrap();
+    assert_eq!(rejected.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(
+        rejected.json::<Value>().await.unwrap()["error"],
+        "invalid_password_length"
+    );
     let response = request(signup.clone()).send().await.unwrap();
     assert_eq!(response.status(), StatusCode::OK);
     let cookie = response.headers()[header::SET_COOKIE].to_str().unwrap();
@@ -57,7 +65,7 @@ async fn password_registration_login_and_recovery_on_ip() {
         request(login.clone()).send().await.unwrap().status(),
         StatusCode::OK
     );
-    let reset = json!({"action": "recovery", "code": recovery, "password": "new-only-for-testing"});
+    let reset = json!({"action": "recovery", "code": recovery, "password": "new8pass"});
     let response = request(reset.clone()).send().await.unwrap();
     assert_eq!(response.status(), StatusCode::OK);
     assert_ne!(

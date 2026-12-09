@@ -165,7 +165,7 @@ pub async fn authenticate(
                 Request::Recovery { code, password } => ("recovery", None, code, password),
                 Request::Login { .. } => unreachable!(),
             };
-            if password.len() > 512 || !(12..=128).contains(&password.chars().count()) {
+            if password.len() > 512 || !(8..=128).contains(&password.chars().count()) {
                 return Err(Error(StatusCode::BAD_REQUEST, "invalid_password_length"));
             }
             let code = digest(code.trim());
