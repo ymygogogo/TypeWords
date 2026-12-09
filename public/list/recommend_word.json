@@ -1,24 +1,9 @@
 [
-  {
-    "id": 1,
-    "enName": "cet4",
-    "name": "CET-4",
-    "description": "大学英语四级词库",
-    "categoryId": 1,
-    "url": "CET4_T.json",
-    "length": 2607,
-    "language": "en",
-    "translateLanguage": "zh_CN",
-    "version": 1,
-    "type": "word",
-    "isDefault": false,
-    "recommended": true,
-    "userId": "00000000-0000-0000-0000-000000000001",
-    "createdAt": "2026-05-10 03:10:19.294875",
-    "updatedAt": "2026-06-03 15:27:15.113708",
-    "cover": null,
-    "hidden": false,
-    "category": "中国考试",
-    "tags": ["大学英语"]
-  }
+{"id":1,"enName":"cet4","name":"CET-4","description":"大学英语四级词库","categoryId":1,"url":"CET4_T.json","length":2607,"language":"en","translateLanguage":"zh_CN","version":1,"type":"word","isDefault":false,"recommended":true,"userId":"00000000-0000-0000-0000-000000000001","createdAt":"2026-05-10 03:10:19.294875","updatedAt":"2026-06-03 15:27:15.113708","cover":null,"hidden":false,"category":"中国考试","tags":["大学英语"]},
+{"id":20001,"enName":"CET6_T","name":"CET-6","description":"CET-6词库 · Qwerty Learner 社区版","category":"中国考试","tags":["大学英语"],"url":"qwerty-CET6_T.json","length":2345,"language":"en","translateLanguage":"zh_CN","version":1,"type":"word","recommended":true},
+{"id":20002,"enName":"KaoYan_3_T","name":"考研","description":"考研词库 · Qwerty Learner 社区版","category":"中国考试","tags":["考研"],"url":"qwerty-KaoYan_3_T.json","length":3727,"language":"en","translateLanguage":"zh_CN","version":1,"type":"word","recommended":true},
+{"id":20006,"enName":"IELTS_3_T","name":"IELTS","description":"IELTS词库 · Qwerty Learner 社区版","category":"国际考试","tags":["雅思"],"url":"qwerty-IELTS_3_T.json","length":3575,"language":"en","translateLanguage":"zh_CN","version":1,"type":"word","recommended":true},
+{"id":20007,"enName":"TOEFL_3_T","name":"TOEFL","description":"TOEFL词库 · Qwerty Learner 社区版","category":"国际考试","tags":["托福"],"url":"qwerty-TOEFL_3_T.json","length":4264,"language":"en","translateLanguage":"zh_CN","version":1,"type":"word","recommended":true},
+{"id":20013,"enName":"GaoKao_3500","name":"高考 3500 词","description":"高考 3500 词词库 · Qwerty Learner 社区版","category":"青少年英语","tags":["通用"],"url":"qwerty-GaoKao_3500.json","length":3875,"language":"en","translateLanguage":"zh_CN","version":1,"type":"word","recommended":true},
+{"id":20015,"enName":"it-words","name":"Coder Dict","description":"Coder Dict词库 · Qwerty Learner 社区版","category":"代码练习","tags":["通用"],"url":"qwerty-it-words.json","length":1700,"language":"en","translateLanguage":"zh_CN","version":1,"type":"word","recommended":true}
 ]

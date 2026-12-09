@@ -1,0 +1,16 @@
+Qwerty Learner community vocabulary
+
+Files beginning with qwerty- are adapted from Qwerty Learner by RealKai42
+and its contributors. The source repository is distributed under GPL-3.0.
+
+Pinned source dictionaries
+https://github.com/RealKai42/qwerty-learner/tree/06dcad0c3dfc25e709dfe0413483c03d4277f8da/public/dicts
+
+License
+https://github.com/RealKai42/qwerty-learner/blob/06dcad0c3dfc25e709dfe0413483c03d4277f8da/LICENSE
+
+TypeWords adaptation and conversion source
+https://github.com/ymygogogo/TypeWords/blob/self-host/rust-account-sync/scripts/import-qwerty-dicts.py
+
+The converter changes the data schema and combines duplicate headwords.
+The included community lists cover corresponding study categories.
